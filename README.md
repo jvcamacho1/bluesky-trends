@@ -261,6 +261,7 @@ O cluster Flink 1.20 LTS roda em `docker-compose.flink.yml`, incluído pelo comp
 - **Termos do texto** são extraídos no Flink, como diz a ADR-009: 50 primeiras palavras por post, sem pontuação, sem acento, com lista de palavras vazias.
 - **Sem views intermediárias** antes da janela: no Flink 1.20 uma view com `UNNEST` ou filtro sobre a tabela com watermark quebra o planner (`belongs to a different planner`). As agregações leem a tabela `posts` direto.
 - **Recursos:** jobmanager 1,75 GB / 0,4 CPU e taskmanager 1,75 GB / 0,5 CPU, com heap explícito. A stack inteira fica em 6,25 GB e 3,0 CPUs, dentro do orçamento de 7 GB e 3.
+- **Job que falha volta sozinho.** Sem checkpoint, o padrão do Flink é encerrar o job na primeira falha. O Compose liga o `restart-strategy` `exponential-delay` (espera de 5 s a 1 min, sem limite de tentativas) e sobe o `heartbeat.timeout` de 50 s para 3 min, para uma pausa do taskmanager durante o deploy não derrubar os jobs. O vigia fica para o job que sumiu, como no restart do jobmanager.
 
 Como usar:
 

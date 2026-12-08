@@ -18,12 +18,23 @@ services:
       - "127.0.0.1:8082:8081"
     environment:
       FLINK_WATCH_INTERVAL_S: "120"
+      # Sem checkpoint, o padrao do Flink e nao reiniciar job que falha. Em
+      # 08/12/2026 o taskmanager passou 50 s (o timeout padrao) sem responder
+      # logo depois de um deploy, os tres jobs morreram de vez e o vigia levou
+      # 10 min para repor um por um. Agora o proprio Flink religa o job, e o
+      # timeout de 3 min tolera uma pausa dessas sem derrubar nada.
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
         jobmanager.memory.process.size: 896m
         parallelism.default: 1
         rest.address: flink-jobmanager
         env.java.opts.client: -Xmx256m
+        heartbeat.timeout: 180000
+        restart-strategy.type: exponential-delay
+        restart-strategy.exponential-delay.initial-backoff: 5 s
+        restart-strategy.exponential-delay.max-backoff: 1 min
+        restart-strategy.exponential-delay.backoff-multiplier: 2.0
+        restart-strategy.exponential-delay.reset-backoff-threshold: 10 min
     deploy:
       resources:
         limits:
@@ -44,6 +55,7 @@ services:
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.memory.process.size: 1280m
         taskmanager.numberOfTaskSlots: 4
+        heartbeat.timeout: 180000
         parallelism.default: 1
     deploy:
       resources:
