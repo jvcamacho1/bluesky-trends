@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import logging
 import random
 import signal
@@ -9,6 +10,7 @@ import requests
 from .avro_serde import AvroPostSerializer
 from .cursor_store import CursorStore
 from .filters import is_portuguese
+from .heartbeat import Heartbeat
 from .jetstream_client import build_subscribe_url, subscribe
 from .kafka_producer import KafkaPublisher
 from .parsing import InvalidMessage, build_post_event, is_commit_create, parse_frame
@@ -90,8 +92,27 @@ async def read_file_frames(path: str):
                 yield line
 
 
+async def beat_forever(heartbeat: Heartbeat, stats: Stats) -> None:
+    """Bate mesmo sem frame chegando: e assim que se ve o Jetstream mudo."""
+    while True:
+        heartbeat.beat(stats)
+        await asyncio.sleep(heartbeat.every_s)
+
+
 async def run() -> int:
     settings = get_settings()
+    stats = Stats()
+    heartbeat = Heartbeat(settings.heartbeat_path)
+    beating = asyncio.create_task(beat_forever(heartbeat, stats))
+    try:
+        return await ingest(settings, stats, heartbeat)
+    finally:
+        beating.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await beating
+
+
+async def ingest(settings, stats: Stats, heartbeat: Heartbeat) -> int:
     cursor_store = CursorStore(settings.cursor_path)
     cursor_state: dict = {"seq": None}
     if settings.cursor_resume:
@@ -119,7 +140,6 @@ async def run() -> int:
         logger.error("schema_registry_gave_up")
         return 1
     publisher = KafkaPublisher(settings, serializer)
-    stats = Stats()
 
     backoff = 1.0
     exit_code = 0
@@ -149,6 +169,7 @@ async def run() -> int:
             async for frame in subscribe(url):
                 if STOP.is_set():
                     break
+                heartbeat.frame()
                 await process_frame(
                     frame,
                     publisher,
@@ -157,6 +178,8 @@ async def run() -> int:
                     cursor_state,
                     settings,
                 )
+                # com fila cheia o laco quase nao cede a vez para a tarefa do beat
+                heartbeat.beat(stats)
                 backoff = 1.0
         except Exception as exc:
             if STOP.is_set():

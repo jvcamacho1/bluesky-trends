@@ -74,8 +74,9 @@ jobs:
         run: |
           ! grep -q "innerHTML" docs/public.html
           ! grep -q "innerHTML" docs/flink.html
+          ! grep -q "innerHTML" docs/pipeline.html
           # fontes do Google Fonts sao permitidas (as mesmas do portfolio); script de CDN nao
-          ! grep -qE "<script[^>]+src=" docs/public.html docs/flink.html
+          ! grep -qE "<script[^>]+src=" docs/public.html docs/flink.html docs/pipeline.html
 
   deploy:
     name: Sincronizar e subir na VPS

@@ -50,10 +50,11 @@ echo "==> publicando as paginas (publica e interna)"
 ssh "${SSH_OPTS[@]}" "$HOST" bash -s -- "$REMOTE_PATH" <<'REMOTE'
 set -euo pipefail
 REMOTE_PATH="$1"
-mkdir -p "$REMOTE_PATH/public/flink" "$REMOTE_PATH/public/historico" "$REMOTE_PATH/private"
+mkdir -p "$REMOTE_PATH/public/flink" "$REMOTE_PATH/public/historico" "$REMOTE_PATH/public/pipeline" "$REMOTE_PATH/private"
 install -m 644 "$REMOTE_PATH/docs/public.html" "$REMOTE_PATH/public/index.html"
 install -m 644 "$REMOTE_PATH/docs/flink.html" "$REMOTE_PATH/public/flink/index.html"
 install -m 644 "$REMOTE_PATH/docs/historico.html" "$REMOTE_PATH/public/historico/index.html"
+install -m 644 "$REMOTE_PATH/docs/pipeline.html" "$REMOTE_PATH/public/pipeline/index.html"
 install -m 644 "$REMOTE_PATH/docs/index.html" "$REMOTE_PATH/private/index.html"
 REMOTE
 

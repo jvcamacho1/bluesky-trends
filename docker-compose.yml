@@ -114,6 +114,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SCHEMA_REGISTRY_URL: http://schema-registry:8081
       CURSOR_PATH: /data/cursor.json
+      HEARTBEAT_PATH: /data/producer.json
     volumes:
       - ./data:/data
       - ./producer/tests/fixtures:/fixtures:ro
@@ -258,3 +259,31 @@ services:
         limits:
           memory: 256m
           cpus: "0.2"
+
+  # Estado de cada componente para a pagina /pipeline/. So mede: sem porta, sem
+  # assinar topico, e do data.json le apenas a data de modificacao. Sem
+  # depends_on de proposito: ele precisa subir justamente quando algo nao sobe.
+  pipeline-export:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    container_name: bluesky-trends-pipeline-export
+    restart: unless-stopped
+    command: ["python", "-m", "producer.pipeline_export"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      FLINK_URL: http://flink-jobmanager:8081
+      CLICKHOUSE_URL: http://clickhouse:8123
+      HEARTBEAT_PATH: /data/producer.json
+      PIPELINE_OUTPUT: /public/pipeline.json
+      PIPELINE_INTERVAL_S: "30"
+    volumes:
+      - ./public:/public
+      - ./private:/private:ro
+      - ./data:/data:ro
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+          cpus: "0.05"

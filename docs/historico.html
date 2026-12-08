@@ -91,8 +91,10 @@ code { font-family: var(--mono); font-size: .84em; background: var(--surface-2);
 @media (max-width: 760px) { .ext { display: none; } }
 @media (max-width: 560px) {
   .topbar .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; row-gap: 10px; }
-  .tabs { order: 3; width: 100%; }
-  .tabs a { flex: 1; justify-content: center; padding: 0 8px; }
+  .tabs { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .tabs a { justify-content: center; padding: 0 8px; }
+  .tabs a:nth-child(odd) { border-left: 0; }
+  .tabs a:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
 
 /* Tipografia */
@@ -317,6 +319,7 @@ footer p { max-width: 80ch; margin: 0 0 10px; }
       <a href="/">Última hora</a>
       <a href="/flink/">Janelas do Flink</a>
       <a href="/historico/" aria-current="page">Histórico</a>
+      <a href="/pipeline/">Pipeline</a>
     </nav>
     <a class="ext" href="https://jvcamacho.dev/" rel="noopener">Portfólio ↗</a>
     <button type="button" class="btn-icon" id="theme-toggle" aria-label="Alternar tema claro e escuro">◐</button>
