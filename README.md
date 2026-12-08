@@ -75,6 +75,8 @@ A raiz de https://blueskytrends.jvcamacho.dev/ é pública, sem senha: mostra o 
 | `/public.json` | agregados | aberto, `Cache-Control: public, max-age=30` |
 | `/flink/` | `public/flink/index.html`: janelas do Flink ao vivo | aberto, `max-age=300` |
 | `/flink.json` | saída dos jobs Flink | aberto, `max-age=30` |
+| `/pipeline/` | `public/pipeline/index.html`: estado de cada componente | aberto, `max-age=300` |
+| `/pipeline.json` | estado medido a cada 30 s | aberto, `max-age=30` |
 | `/interno/` | painel de validação e o `data.json` com posts brutos | senha |
 
 - O `data.json` fica em `/srv/bluesky/private/`, nunca em `public/`.
@@ -223,6 +225,25 @@ O ClickHouse guarda as janelas que o Flink fecha, para a página `/historico/` o
 - **Quem lê:** o serviço `ch-export`, que roda `SELECT` a cada minuto e regrava `historico.json`. Nenhuma consulta ao banco sai do servidor.
 - **Crescimento** só aparece com pelo menos 3 horas de histórico: `ratio = (autores na última hora + 5) / (média da mesma hora nas últimas 24h + 5)`. Antes disso a lista ordena por autores e a página diz isso.
 - **Memória:** o container tem 1 GB e o `max_server_memory_usage` fica em 700 MB. Os logs de sistema do ClickHouse (`metric_log`, `query_log`, `trace_log`) ficam desligados: eram eles que estouravam o limite.
+
+## Página `/pipeline/`
+
+A página `docs/pipeline.html` desenha os 20 componentes, do Jetstream às páginas, e mostra o que está funcionando, parado ou só esperando outro. O serviço `pipeline-export` (128 MB / 0,05 CPU, sem porta) mede tudo a cada 30 segundos e grava `pipeline.json`; as regras ficam em `pipeline_view.py`.
+
+| Componente | Sinal |
+|---|---|
+| Producer e Jetstream | `data/producer.json`, batimento que o producer grava a cada 10 s com o horário do último frame |
+| Tópicos do Kafka | avanço dos offsets finais |
+| Jobs do Flink | estado em `/jobs/overview` |
+| `ch-sink` | última gravação no ClickHouse (limite de 5 min) e fila do grupo |
+| Exportadores | data de modificação do arquivo (três ciclos de tolerância) |
+| Schema Registry e ClickHouse | resposta HTTP |
+
+- **Parado ou esperando.** `down` é quem falhou; `stale` é quem está de pé sem dado novo porque algo antes parou; `partial` é quem perdeu uma das entradas. Sem isso, uma queda do producer pintaria tudo de vermelho.
+- **O coletor só consulta.** Não assina tópico nem confirma offset, então não interfere no grupo `ch-sink`. Do `data.json`, que tem posts brutos, lê só a data.
+- **O JSON é público:** leva estado, horário e contagem; mensagem de erro fica no log.
+- **As páginas não são medidas.** O nginx roda fora do Compose; o estado de cada página vem de quem grava o arquivo dela.
+- **Instalação:** as rotas `/pipeline/` e `/pipeline.json` são novas no nginx. O `deploy.sh` não tem root, então `deploy/nginx-bluesky-trends.conf` precisa ser reinstalado à mão uma vez.
 
 ## Fase 2: janelas no Flink
 

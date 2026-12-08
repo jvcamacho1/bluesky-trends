@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     cursor_path: str = "/data/cursor.json"
     cursor_resume: bool = True
     cursor_persist_every: int = 100
+    # arquivo de batimento lido pelo pipeline-export; vazio desliga
+    heartbeat_path: str = ""
     reconnect_max_backoff_s: float = 60.0
     stats_every_s: float = 30.0
 
