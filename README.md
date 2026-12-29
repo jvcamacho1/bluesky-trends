@@ -224,7 +224,7 @@ O ClickHouse guarda as janelas que o Flink fecha, para a página `/historico/` o
 - **Quem grava:** o serviço `ch-sink`, que lê os tópicos do Flink e insere em lote pelo HTTP do ClickHouse. O conector JDBC do Flink 3.4 não tem factory para ClickHouse, e forçar a URL de outro banco faz o driver errado ser carregado; um consumidor Python resolve sem gambiarra.
 - **Quem lê:** o serviço `ch-export`, que roda `SELECT` a cada minuto e regrava `historico.json`. Nenhuma consulta ao banco sai do servidor.
 - **Crescimento** só aparece com pelo menos 3 horas de histórico: `ratio = (autores na última hora + 5) / (média da mesma hora nas últimas 24h + 5)`. Antes disso a lista ordena por autores e a página diz isso.
-- **Memória:** o container tem 1 GB e o `max_server_memory_usage` fica em 700 MB. Os logs de sistema do ClickHouse (`metric_log`, `query_log`, `trace_log`) ficam desligados: eram eles que estouravam o limite.
+- **Memória:** o container tem 1 GB e o `max_server_memory_usage` fica em 700 MB. Os logs de sistema do ClickHouse (`metric_log`, `query_log`, `trace_log`) ficam desligados: eram eles que estouravam o limite. O cache de marcas fica em 16 MB: o 24.8 só tira dele a marca de uma parte já compactada quando o cache enche, e com 128 MB ele levou o servidor ao teto em cinco semanas.
 
 ## Página `/pipeline/`
 

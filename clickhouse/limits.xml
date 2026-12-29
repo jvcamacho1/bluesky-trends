@@ -10,7 +10,14 @@
        ~520 MiB: toda consulta e todo INSERT falhavam com MEMORY_LIMIT_EXCEEDED.
        0.75 x 1 GiB = 768 MiB, entao vale o limite de 700 MB acima. -->
   <max_server_memory_usage_to_ram_ratio>0.75</max_server_memory_usage_to_ram_ratio>
-  <mark_cache_size>134217728</mark_cache_size>
+  <!-- O 24.8 nao tira do cache as marcas de parte que ja foi compactada: elas so
+       saem quando o cache enche. Com ~6,5 mil merges por dia, os 128 MB de antes
+       viraram 385 mil entradas mortas (117 MiB) em 42 dias, para 69 partes
+       ativas. Somadas aos ~590 MiB do resto do servidor (329 MiB sao paginas do
+       proprio binario, que o ClickHouse conta), bateram no teto de 700 MB: em
+       24/12/2026 os INSERTs comecaram a falhar com MEMORY_LIMIT_EXCEEDED.
+       16 MB guardam ~50 mil entradas; as partes ativas usam menos de mil. -->
+  <mark_cache_size>16777216</mark_cache_size>
   <uncompressed_cache_size>0</uncompressed_cache_size>
   <logger>
     <level>warning</level>

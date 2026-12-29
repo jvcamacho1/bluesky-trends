@@ -52,6 +52,19 @@ def test_clickhouse_tem_limite_de_memoria_abaixo_do_container():
         assert f'<{log} remove="1"/>' in xml, log
 
 
+def test_cache_de_marcas_cheio_ainda_deixa_memoria_para_consulta():
+    # o cache sempre enche (marca de parte compactada so sai por falta de espaco),
+    # entao a conta e com ele cheio. Medido na VPS em 29/12/2026: 704 MiB em uso,
+    # 117 deles no cache de marcas.
+    mib = 1024 * 1024
+    servidor_sem_cache = 587 * mib
+    xml = LIMITS_XML.read_text(encoding="utf-8")
+    limite = int(re.search(r"<max_server_memory_usage>(\d+)<", xml).group(1))
+    cache = int(re.search(r"<mark_cache_size>(\d+)<", xml).group(1))
+    folga = limite - servidor_sem_cache - cache
+    assert folga >= 64 * mib, f"sobram {folga / mib:.0f} MiB para INSERT e SELECT"
+
+
 def test_stack_inteira_dentro_do_orcamento():
     compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
     ch = yaml.safe_load(COMPOSE_CH.read_text(encoding="utf-8"))
